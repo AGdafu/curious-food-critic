@@ -30,9 +30,9 @@ function reviewInput(input) {
   };
 }
 
-function seedState() {
+function seedState(samples) {
   // These are fictional examples for the local demo, not recovered historical data.
-  const examples = [
+  const examples = samples.length ? [] : [
     {
       id: 'example-noodles', restaurant: '示例餐厅 · 巷口面馆', title: '一碗热面，也值得认真记录',
       body: '这是一条虚构示例：汤面清爽，面条有嚼劲。四项评分分别记录价格、口味、环境和服务，你也可以写下自己的体验。',
@@ -52,6 +52,15 @@ function seedState() {
       ratings: {price: 3, taste: 4, environment: 5, service: 4},
     },
   ];
+  const labels = {restaurant: '饭店', takeout: '外卖', drink: '饮品', snacks: '零食', goods: '好物', venue: '实体店'};
+  for (const sample of samples) {
+    const [price, taste, environment = 3, service = 3] = sample.scores;
+    examples.push({
+      id: 'illustrated-' + sample.id, restaurant: sample.name, title: sample.title, body: sample.body,
+      category: labels[sample.category], tags: ['虚构示例', 'AI 配图', sample.tag],
+      ratings: {price, taste, environment, service}, image: './sample-images/' + sample.id + '.webp',
+    });
+  }
   return {
     reviews: examples.map(example => ({
       ...example, author: '示例编辑', createdAt: '2026-01-01T12:00:00.000Z',
@@ -91,16 +100,25 @@ function storedState(raw) {
   return {reviews, profile: {name: VISITOR}};
 }
 
-export function createFoodieStore(storage) {
+export function createFoodieStore(storage, samples = []) {
   // Accessing localStorage itself can throw when the browser blocks storage.
   if (storage === undefined) {
     try { storage = globalThis.localStorage; } catch { storage = null; }
   }
-  let state = seedState();
+  let state = seedState(samples);
   let persisted = false;
   try {
     const saved = storage?.getItem(STORAGE_KEY);
-    if (saved !== null && saved !== undefined) state = storedState(saved);
+    if (saved !== null && saved !== undefined) {
+      const previous = storedState(saved);
+      const byId = new Map(previous.reviews.map(review => [review.id, review]));
+      for (const sample of state.reviews) {
+        const existing = byId.get(sample.id);
+        if (!existing) previous.reviews.push(sample);
+        else if (sample.image) existing.image = sample.image;
+      }
+      state = previous;
+    }
   } catch {
     // Unreadable or invalid saved data starts a clean local demonstration.
   }
@@ -153,7 +171,7 @@ export function createFoodieStore(storage) {
       return save();
     },
     reset() {
-      state = seedState();
+      state = seedState(samples);
       return save();
     },
   };

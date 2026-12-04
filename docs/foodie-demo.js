@@ -1,6 +1,7 @@
 import { createFoodieStore } from './foodie-demo-store.js';
 
-const store = createFoodieStore();
+const sampleData = await (await fetch(new URL("./sample-data.json", import.meta.url))).json();
+const store = createFoodieStore(undefined, sampleData);
 let state = store.getState();
 let view = 'home';
 let category = '全部';
@@ -48,12 +49,16 @@ function scoreChips(review) {
   return dimensions.map(([key,label])=>`<span class="score-chip score-${review.ratings[key]}">${label} <b>${review.ratings[key]}</b><span class="sr-only">分，满分5分</span></span>`).join('');
 }
 
+function reviewImage(review) {
+  return review.image ? `<img class="sample-photo" src="${esc(review.image)}" alt="${esc(review.restaurant)}的 AI 示意图" loading="lazy">` : '';
+}
+
 function reviewCard(review) {
   const isOwn = review.author === '体验访客';
   const emoji = categories.find(([name])=>name === review.category)?.[1] || '🍴';
   return `<article class="review-card">
     <div class="review-byline"><span class="avatar">${isOwn?'☺':'🍳'}</span><strong>${esc(review.author)}</strong><span class="record-label">${isOwn?'本机体验记录':'示例内容'}</span></div>
-    <button class="review-open" data-action="review" data-id="${esc(review.id)}" aria-label="查看测评：${esc(review.title)}"><div class="restaurant-line"><div><span class="restaurant-category">${emoji} ${esc(review.category)}</span><h3>${esc(review.restaurant)}</h3></div><span class="overall-score">${average(review)}<small>/ 5</small></span></div><h4>${esc(review.title)}</h4><p>${esc(review.body)}</p></button>
+    <button class="review-open" data-action="review" data-id="${esc(review.id)}" aria-label="查看测评：${esc(review.title)}"><div class="restaurant-line"><div><span class="restaurant-category">${emoji} ${esc(review.category)}</span><h3>${esc(review.restaurant)}</h3></div><span class="overall-score">${average(review)}<small>/ 5</small></span></div>${reviewImage(review)}<h4>${esc(review.title)}</h4><p>${esc(review.body)}</p></button>
     <div class="score-chips">${scoreChips(review)}</div>
     <div class="review-tags">${review.tags.map(tag=>`<span># ${esc(tag)}</span>`).join('')}</div>
     <footer><button class="quiet-action ${review.liked?'is-liked':''}" data-action="like" data-id="${esc(review.id)}" aria-pressed="${review.liked}">♡ <span>${review.likes || '赞同'}</span></button><button class="quiet-action" data-action="review" data-id="${esc(review.id)}">评论 ${review.comments.length}</button><button class="read-action" data-action="review" data-id="${esc(review.id)}">展开测评 <span>↗</span></button></footer>
@@ -94,7 +99,7 @@ function openReview(id, trigger) {
   activeReview = id;
   opener = trigger || opener;
   const review = state.reviews.find(item=>item.id===id);
-  reviewDialog.innerHTML = `<header class="dialog-header"><span>${review.author==='体验访客'?'本机体验记录':'示例测评'}</span><button class="close-button" data-action="close-review" aria-label="关闭测评">×</button></header><div class="review-detail"><span class="restaurant-category">${esc(review.category)} · ${esc(review.restaurant)}</span><h2 id="review-title">${esc(review.title)}</h2><p class="detail-author">${esc(review.author)} · ${review.author==='体验访客'?'仅保存在当前浏览器':'虚构内容，供体验使用'}</p><div class="detail-scores">${dimensions.map(([key,label])=>`<div><span>${label}</span><b>${review.ratings[key]}<small> / 5</small></b><i style="--score:${review.ratings[key]*20}%"></i></div>`).join('')}</div><p class="review-body">${esc(review.body)}</p><div class="review-tags">${review.tags.map(tag=>`<span># ${esc(tag)}</span>`).join('')}</div><div class="detail-actions"><button class="secondary ${review.liked?'is-liked':''}" aria-pressed="${review.liked}" data-action="like" data-id="${esc(id)}">♡ ${review.liked?'已赞同':'赞同'} ${review.likes||''}</button><button class="primary" data-action="rate" data-id="${esc(id)}">我也来打分 ↗</button></div><section class="comments"><h3>评论 <span>${review.comments.length}</span></h3><div class="comment-list">${review.comments.length?review.comments.map(comment=>`<article><strong>${esc(comment.author)}</strong><p>${esc(comment.text)}</p></article>`).join(''):'<p class="comment-empty">还没有评论，聊聊你对这份测评的看法。</p>'}</div><form id="comment-form"><label for="comment-text">写一条评论</label><textarea id="comment-text" name="text" maxlength="500" required placeholder="只会出现在你的浏览器里…"></textarea><div class="form-bottom"><p class="form-error" role="alert"></p><button class="primary" type="submit">留下评论</button></div></form></section></div>`;
+  reviewDialog.innerHTML = `<header class="dialog-header"><span>${review.author==='体验访客'?'本机体验记录':'示例测评'}</span><button class="close-button" data-action="close-review" aria-label="关闭测评">×</button></header><div class="review-detail"><span class="restaurant-category">${esc(review.category)} · ${esc(review.restaurant)}</span><h2 id="review-title">${esc(review.title)}</h2><p class="detail-author">${esc(review.author)} · ${review.author==='体验访客'?'仅保存在当前浏览器':'虚构内容，供体验使用'}</p><div class="detail-scores">${dimensions.map(([key,label])=>`<div><span>${label}</span><b>${review.ratings[key]}<small> / 5</small></b><i style="--score:${review.ratings[key]*20}%"></i></div>`).join('')}</div>${reviewImage(review)}<p class="review-body">${esc(review.body)}</p><div class="review-tags">${review.tags.map(tag=>`<span># ${esc(tag)}</span>`).join('')}</div><div class="detail-actions"><button class="secondary ${review.liked?'is-liked':''}" aria-pressed="${review.liked}" data-action="like" data-id="${esc(id)}">♡ ${review.liked?'已赞同':'赞同'} ${review.likes||''}</button><button class="primary" data-action="rate" data-id="${esc(id)}">我也来打分 ↗</button></div><section class="comments"><h3>评论 <span>${review.comments.length}</span></h3><div class="comment-list">${review.comments.length?review.comments.map(comment=>`<article><strong>${esc(comment.author)}</strong><p>${esc(comment.text)}</p></article>`).join(''):'<p class="comment-empty">还没有评论，聊聊你对这份测评的看法。</p>'}</div><form id="comment-form"><label for="comment-text">写一条评论</label><textarea id="comment-text" name="text" maxlength="500" required placeholder="只会出现在你的浏览器里…"></textarea><div class="form-bottom"><p class="form-error" role="alert"></p><button class="primary" type="submit">留下评论</button></div></form></section></div>`;
   if (!reviewDialog.open) reviewDialog.showModal();
 }
 

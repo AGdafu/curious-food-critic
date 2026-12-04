@@ -2,6 +2,7 @@ import Database, { type Database as DatabaseType } from "better-sqlite3";
 import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
+import sampleReviews from "../../docs/sample-data.json";
 
 const dataDir = path.join(process.cwd(), "data");
 if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
@@ -395,8 +396,39 @@ export function getDb(): DatabaseType {
   const d = new Database(dbPath);
   d.exec(SCHEMA);
   migrate(d);
+  installSampleReviews(d);
   _db = d;
   return d;
+}
+
+// Install the collection once. Its author uses a disabled PIN record.
+function installSampleReviews(db: DatabaseType) {
+  const author = "foodie-sample-editor-v1";
+  db.transaction(() => {
+    if (db.prepare("SELECT 1 FROM users WHERE id = ?").get(author)) return;
+    db.prepare("INSERT INTO users (id, nickname, pin_hash) VALUES (?, ?, ?)").run(
+      author, "虚构示例编辑部", "disabled"
+    );
+    const addPlace = db.prepare(`
+      INSERT INTO restaurants (id, name, name_norm, category, cover_url) VALUES (?, ?, ?, ?, ?)
+    `);
+    const addReview = db.prepare(`
+      INSERT INTO reviews (id, user_id, restaurant_id, avg_price, rating_price, rating_taste,
+        rating_env, rating_service, body, images, tags, dish_type)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const sample of sampleReviews) {
+      const placeId = `sample-place-${sample.id}`;
+      const name = `${sample.name}（虚构）`;
+      const image = `/sample-images/${sample.id}.webp`;
+      const [price, taste, environment = 3, service = 3] = sample.scores;
+      addPlace.run(placeId, name, name, sample.category, image);
+      addReview.run(`sample-review-${sample.id}`, author, placeId, sample.price,
+        price, taste, environment, service, `${sample.title}。\n\n${sample.body}`,
+        JSON.stringify([image]), JSON.stringify(["虚构示例", "AI 配图", sample.tag]),
+        sample.type ? JSON.stringify([sample.type]) : null);
+    }
+  }).immediate();
 }
 
 export function uuid(): string {
