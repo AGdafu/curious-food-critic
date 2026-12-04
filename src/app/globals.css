@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* Class-based dark mode (toggled by adding `dark` to <html>). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #fbf7f2;
+  --foreground: #18181b;
+  /* System UI sans stack. We avoid next/font/google (Geist) so the build never
+     depends on fetching from Google Fonts. "Geist" is listed first so it auto-
+     upgrades if a local Geist face is ever installed. */
+  --font-geist-sans: "Geist", ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei",
+    sans-serif;
+}
+
+.dark {
+  --background: #0a0a0a;
+  --foreground: #f4f4f5;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+}
+
+body {
+  /* Warm gradient wash + faint dot grid so the page isn't flat white.
+     Layered: dots on top, soft radial color blooms below, base color last. */
+  background-color: var(--background);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgb(120 113 108 / 0.05) 1px, transparent 0),
+    radial-gradient(70rem 50rem at 100% -10%, rgb(244 63 94 / 0.10), transparent 60%),
+    radial-gradient(60rem 45rem at -10% 0%, rgb(245 158 11 / 0.12), transparent 55%),
+    radial-gradient(65rem 55rem at 50% 120%, rgb(217 70 239 / 0.08), transparent 60%);
+  background-size: 22px 22px, 100% 100%, 100% 100%, 100% 100%;
+  background-attachment: fixed;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  color: var(--foreground);
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+}
+
+.dark body {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgb(244 244 245 / 0.04) 1px, transparent 0),
+    radial-gradient(60rem 40rem at 100% -10%, rgb(244 63 94 / 0.10), transparent 60%),
+    radial-gradient(50rem 35rem at -10% 0%, rgb(245 158 11 / 0.10), transparent 55%),
+    radial-gradient(55rem 45rem at 50% 120%, rgb(217 70 239 / 0.08), transparent 60%);
+}
+
+/* In dark mode, soften the default white card backgrounds so nothing
+   "blinds" on a dark page. Avoids dark: variants on every component. */
+.dark .bg-white { background-color: rgb(24 24 27); }
+.dark .border-zinc-200 { border-color: rgb(63 63 70); }
+.dark .border-zinc-300 { border-color: rgb(63 63 70); }
+.dark .text-zinc-700 { color: rgb(228 228 231); }
+.dark .text-zinc-800 { color: rgb(244 244 245); }
+.dark .text-zinc-600 { color: rgb(212 212 216); }
+.dark .text-zinc-500 { color: rgb(161 161 170); }
+.dark .text-zinc-400 { color: rgb(113 113 122); }
+.dark .bg-zinc-50 { background-color: rgb(39 39 42); }
+.dark .bg-zinc-100 { background-color: rgb(39 39 42); }
+.dark .hover\:bg-zinc-100:hover { background-color: rgb(63 63 70); }
+.dark .bg-white\/85 { background-color: rgb(24 24 27 / 0.92); }
+.dark .ring-zinc-200 { --tw-ring-color: rgb(63 63 70); }
