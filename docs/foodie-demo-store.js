@@ -115,7 +115,9 @@ export function createFoodieStore(storage, samples = []) {
       for (const sample of state.reviews) {
         const existing = byId.get(sample.id);
         if (!existing) previous.reviews.push(sample);
-        else if (sample.image) existing.image = sample.image;
+        else if (sample.image) Object.assign(existing, {
+          title: sample.title, body: sample.body, ratings: sample.ratings, image: sample.image,
+        });
       }
       state = previous;
     }
